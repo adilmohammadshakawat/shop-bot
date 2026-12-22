@@ -1,6 +1,7 @@
 {
   "delivery": {"inside_city": 60, "outside_city": 120},
   "phone": "01711111111",
+  "address": "Example Road, Chattogram (demo address)",
   "discount": {"min_amount": 2000, "percent": 5},
   "products": [
     {"name": "Blue Shirt", "price": 900, "stock_by_size": {"M": 3, "L": 2}},
