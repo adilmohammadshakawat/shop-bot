@@ -33,7 +33,7 @@ question = st.chat_input("আপনার প্রশ্ন লিখুন")
 if question:
     st.chat_message("user").write(question)
 
-    request = {"model": "gemini-3.8-flash", "system_instruction": rules, "input": question}
+    request = {"model": "gemini-3.5-flash-lite", "system_instruction": rules, "input": question}
     request["generation_config"] = {"thinking_level": "low"}
     if st.session_state.last_id:
         request["previous_interaction_id"] = st.session_state.last_id
@@ -42,8 +42,9 @@ if question:
         with st.spinner("উত্তর লিখছি..."):
             reply = client.interactions.create(**request)
     except Exception as error:
-        print("Error:", error)
+        print("Error:", error, flush=True)
         st.error(f"দুঃখিত, এখন উত্তর দিতে পারছি না। ফোন করুন: {shop['phone']}")
+        st.code(str(error))  # temporary, for finding the problem
     else:
         st.chat_message("assistant").write(reply.output_text)
         st.session_state.last_id = reply.id
