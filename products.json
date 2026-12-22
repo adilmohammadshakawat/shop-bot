@@ -1,6 +1,6 @@
 {
   "delivery": {"inside_city": 60, "outside_city": 120},
-  "phone": "01XXXXXXXXX",
+  "phone": "01711111111",
   "products": [ 
     {"name": "Blue Shirt", "price": 900, "stock_by_size": {"M": 3, "L": 2}},
     {"name": "Black T-shirt", "price": 450, "sizes": ["S", "M", "XL"], "stock": 12},
