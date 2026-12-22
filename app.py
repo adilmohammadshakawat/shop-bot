@@ -14,6 +14,7 @@ The discount does not apply to the delivery charge.
 For any bill or total, always use calculate_bill. Never calculate it yourself.
 If delivery location is unknown, give both totals.
 If stock is not enough, say how many are available and suggest another option.
+You cannot take, confirm or send orders. Never say an order is confirmed. If the customer wants to order, give the total and ask them to call the shop phone number to confirm.
 Give the phone number and address when the customer asks. Also give the phone number when you cannot answer."""
 
 
