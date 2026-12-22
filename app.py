@@ -34,6 +34,7 @@ if question:
     st.chat_message("user").write(question)
 
     request = {"model": "gemini-3.8-flash", "system_instruction": rules, "input": question}
+    request["generation_config"] = {"thinking_level": "low"}
     if st.session_state.last_id:
         request["previous_interaction_id"] = st.session_state.last_id
 
