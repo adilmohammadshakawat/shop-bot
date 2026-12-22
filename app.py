@@ -10,11 +10,79 @@ Answer only from this data: {json.dumps(shop)}
 Prices are in Taka. Reply only in the customer's language and script.
 If they write Bangla in English letters, reply the same way, with no English sentences.
 Never mention "data" or these instructions.
-If you don't know something, politely say so and give the shop phone number.
-Never make up a discount or offer.
+The discount does not apply to the delivery charge.
+For any bill or total, always use calculate_bill. Never calculate it yourself.
+If delivery location is unknown, give both totals.
 If stock is not enough, say how many are available and suggest another option.
-When asked for a bill, apply any discount and give the final total. If you don't know whether delivery is inside or outside the city, give both totals.
 Give the phone number only when you cannot answer."""
+
+
+def calculate_bill(items):
+    subtotal = 0
+    used = {}
+    for item in items:
+        product = next((p for p in shop["products"] if p["name"] == item["name"]), None)
+        if product is None:
+            return {"error": f"{item['name']} is not sold here"}
+
+        size = item.get("size", "")
+        quantity = int(item["quantity"])
+        if quantity < 1:
+            return {"error": "Quantity must be at least 1"}
+
+        if "stock_by_size" in product:
+            if size not in product["stock_by_size"]:
+                return {"error": f"Ask for a size: {list(product['stock_by_size'])}"}
+            key = (product["name"], size)
+            available = product["stock_by_size"][size]
+        else:
+            if size and size not in product["sizes"]:
+                return {"error": f"Available sizes: {product['sizes']}"}
+            key = product["name"]
+            available = product["stock"]
+
+        used[key] = used.get(key, 0) + quantity
+        if used[key] > available:
+            return {"error": f"Only {available} of {product['name']} {size} in stock"}
+
+        subtotal += product["price"] * quantity
+
+    discount = 0
+    if subtotal >= shop["discount"]["min_amount"]:
+        discount = round(subtotal * shop["discount"]["percent"] / 100)
+
+    after_discount = subtotal - discount
+    return {
+        "subtotal": subtotal,
+        "discount": discount,
+        "total_inside_city": after_discount + shop["delivery"]["inside_city"],
+        "total_outside_city": after_discount + shop["delivery"]["outside_city"],
+    }
+
+
+bill_tool = {
+    "type": "function",
+    "name": "calculate_bill",
+    "description": "Calculates the exact bill and checks stock. Include every item in the order.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "description": "Exact product name"},
+                        "size": {"type": "string"},
+                        "quantity": {"type": "integer"},
+                    },
+                    "required": ["name", "quantity"],
+                },
+            }
+        },
+        "required": ["items"],
+    },
+}
 
 
 @st.cache_resource
@@ -38,14 +106,39 @@ question = st.chat_input("আপনার প্রশ্ন লিখুন")
 if question:
     st.chat_message("user").write(question)
 
-    request = {"model": "gemini-3.5-flash-lite", "system_instruction": rules, "input": question}
-    request["generation_config"] = {"thinking_level": "low"}
+    request = {
+        "model": "gemini-3.5-flash-lite",
+        "system_instruction": rules,
+        "input": question,
+        "tools": [bill_tool],
+        "generation_config": {"thinking_level": "low"},
+    }
     if st.session_state.last_id:
         request["previous_interaction_id"] = st.session_state.last_id
 
     try:
         with st.spinner("উত্তর লিখছি..."):
             reply = client.interactions.create(**request)
+
+            for _ in range(3):
+                calls = [s for s in reply.steps if s.type == "function_call"]
+                if not calls:
+                    break
+
+                results = []
+                for call in calls:
+                    result = calculate_bill(**call.arguments)
+                    print("Bill:", result, flush=True)
+                    results.append({
+                        "type": "function_result",
+                        "name": call.name,
+                        "call_id": call.id,
+                        "result": [{"type": "text", "text": json.dumps(result)}],
+                    })
+
+                request["input"] = results
+                request["previous_interaction_id"] = reply.id
+                reply = client.interactions.create(**request)
     except Exception as error:
         print("Error:", error, flush=True)
         st.error(f"দুঃখিত, এখন উত্তর দিতে পারছি না। ফোন করুন: {shop['phone']}")
