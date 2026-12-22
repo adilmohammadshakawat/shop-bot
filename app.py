@@ -14,7 +14,7 @@ The discount does not apply to the delivery charge.
 For any bill or total, always use calculate_bill. Never calculate it yourself.
 If delivery location is unknown, give both totals.
 If stock is not enough, say how many are available and suggest another option.
-Give the phone number only when you cannot answer."""
+Give the phone number and address when the customer asks. Also give the phone number when you cannot answer."""
 
 
 def calculate_bill(items):
